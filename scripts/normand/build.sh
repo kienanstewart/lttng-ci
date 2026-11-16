@@ -1,34 +1,20 @@
 #!/bin/bash -xeu
 #
-# SPDX-FileCopyrightText: 2023 Philippe Proulx <pproulx@efficios.com>
+# SPDX-FileCopyrightText: 2023-2026 Philippe Proulx <pproulx@efficios.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 SRCDIR="src/normand"
-VENV="$WORKSPACE/.pyenv/"
 
-# Delete previously built virtual environment just in case
-if [[ -d "$VENV" ]]; then
-    rm -rf "$VENV"
-fi
+# Use the system Python interpreter instead of downloading one
+export UV_PYTHON_DOWNLOADS=never
 
-# Create virtual environment and enter it
-virtualenv -p python3 "$VENV"
-set +u
-# shellcheck disable=SC1090,SC1091
-. "$VENV/bin/activate"
-set -u
-
-# Install Poetry and pytest
-pip install poetry pytest
-
-# Install the cloned version of Normand.
-#
-# Poetry doesn't create another virtual environment because it reuses
-# the current one.
+# Install the cloned version of Normand with its development
+# dependencies (including pytest) into the project virtual environment
+# which uv manages.
 cd "$SRCDIR"
-poetry install
+uv sync
 
 # Test
-pytest -v
+uv run pytest -v
 
 # EOF
