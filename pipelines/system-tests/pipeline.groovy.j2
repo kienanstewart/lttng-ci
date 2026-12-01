@@ -425,7 +425,13 @@ stage('Determined versions') {
 }
 
 stage('Canary') {
-    parallel(canaryJobs)
+  when {
+    expression {
+      ! params.SKIP_CANARY
+    }
+  }
+
+  parallel(canaryJobs)
 }
 
 stage('Jobs') {
