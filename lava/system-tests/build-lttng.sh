@@ -63,3 +63,10 @@ export LTTNG_TOOLS_RUN_TESTS=no
 export LTTNG_TOOLS_INSTALL_VERMIN=True
 
 scripts/lttng-tools/build.sh
+
+# TEMP
+rm -f /tmp/lava-unpause
+until [ -f /tmp/lava-unpause ] ; do
+    echo 'Waiting for /tmp/lava-unpause' >&2
+    sleep 60
+done
