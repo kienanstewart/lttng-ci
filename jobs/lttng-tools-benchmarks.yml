@@ -137,7 +137,7 @@
           default: '{benchmark_version}'
       - string:
           name: 'NFS_ROOT_URL'
-          default: 'https://obj-lava.internal.efficios.com/rootfs/rootfs_amd64_trixie_2026-05-26.tar.xz'
+          default: 'https://obj-lava.internal.efficios.com/rootfs/rootfs_amd64_trixie_2026-11-25.tar.xz'
       - string:
           name: 'TAILLEUR_REPO'
           default: 'https://github.com/efficios/tailleur.git'
