@@ -17,10 +17,20 @@ git clone --quiet "$BT_REPO" "$WORKSPACE/src/babeltrace"
 git -C "$WORKSPACE/src/babeltrace" checkout "$BT_BRANCH"
 
 git clone --quiet "$UST_REPO" "$WORKSPACE/src/lttng-ust"
-git -C "$WORKSPACE/src/lttng-ust" checkout "$UST_COMMIT"
+if [[ "${UST_COMMIT}" =~ ^refs/ ]]; then
+    git -C "${WORKSPACE}/src/lttng-ust" fetch --quiet origin "${UST_COMMIT}"
+    git -C "${WORKSPACE}/src/lttng-ust" checkout FETCH_HEAD
+else
+    git -C "$WORKSPACE/src/lttng-ust" checkout "$UST_COMMIT"
+fi
 
 git clone --quiet "$TOOLS_REPO" "$WORKSPACE/src/lttng-tools"
-git -C "$WORKSPACE/src/lttng-tools" checkout "$TOOLS_COMMIT"
+if [[ "${TOOLS_COMMIT}" =~ ^refs/ ]]; then
+    git -C "${WORKSPACE}/src/lttng-tools" fetch --quiet origin "${TOOLS_COMMIT}"
+    git -C "${WORKSPACE}/src/lttng-tools" checkout FETCH_HEAD
+else
+    git -C "$WORKSPACE/src/lttng-tools" checkout "$TOOLS_COMMIT"
+fi
 
 export conf="system-tests"
 export java_preferred_jdk="default"
