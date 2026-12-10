@@ -161,17 +161,37 @@ def project_checkout_ref(
     skip_fetch: bool = False,
 ):
     checkout_target = ref
+    fallback_schemes = [x for x in ["https", "http"] if x != gerrit_scheme]
+    schemes = [gerrit_scheme] + fallback_schemes
     if not skip_fetch:
-        fetch_target = "{}://{}/{}.git".format(gerrit_scheme, gerrit_host, project)
-        logging.info("Fetching ref '{}' from {}".format(ref, fetch_target))
-        p = subprocess.Popen(
-            ["git", "-C", str(source_directory / project), "fetch", fetch_target, ref]
-        )
-        p.wait()
-        if p.returncode != 0:
-            raise RuntimeError(
-                "git fetch returned non-zero exit-code: {}".format(p.returncode)
+        for scheme in schemes:
+            fetch_target = "{}://{}/{}.git".format(scheme, gerrit_host, project)
+            logging.info("Fetching ref '{}' from {}".format(ref, fetch_target))
+            p = subprocess.Popen(
+                [
+                    "git",
+                    "-C",
+                    str(source_directory / project),
+                    "fetch",
+                    fetch_target,
+                    ref,
+                ]
             )
+            p.wait()
+            if p.returncode != 0:
+                # Warn if there are still fallback schemes left
+                if scheme != schemes[-1]:
+                    logging.warning(
+                        "Fetch failure ret={}: continuing with next fallback scheme".format(
+                            p.returncode
+                        )
+                    )
+                    continue
+
+                raise RuntimeError(
+                    "git fetch returned non-zero exit-code: {}".format(p.returncode)
+                )
+            break
 
         checkout_target = "FETCH_HEAD"
 
