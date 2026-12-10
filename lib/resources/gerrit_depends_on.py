@@ -78,6 +78,22 @@ def gerrit_dependencies(
     return depends_on
 
 
+def _request(url):
+    req = urllib.request.Request(url=url)
+    with urllib.request.urlopen(req) as f:
+        return f.read().decode("utf-8")
+
+
+def _request_with_fallback_url(url, fallback_url):
+    logging.info("URL: {}".format(url))
+    try:
+        return _request(url)
+    except urllib.error.URLError as e:
+        logging.warning("Request failure: {}".format(e))
+        logging.warning("Trying fallback URL: {}".format(fallback_url))
+        return _request(fallback_url)
+
+
 def open_change_id_to_ref(
     project: str,
     change_id: str,
@@ -89,26 +105,31 @@ def open_change_id_to_ref(
     if match_branch:
         q += "+branch:{}".format(match_branch)
 
+    gerrit_scheme_fallback = "http"
+    if gerrit_scheme == "ssh":
+        # The job could be using SSH as the default scheme, but this
+        # is a web API endpoint. Fallback to `https` if ssh is set.
+        gerrit_scheme = "https"
+
     url = "{}://{}/changes?q={}&o=CURRENT_REVISION&o=DOWNLOAD_COMMANDS".format(
         gerrit_scheme, gerrit_host, q
     )
-    req = urllib.request.Request(url=url)
+    fallback_url = url.replace(
+        "{}://".format(gerrit_scheme), "{}://".format(gerrit_scheme_fallback)
+    )
 
-    logging.info("URL: {}".format(url))
     result = None
-    with urllib.request.urlopen(req) as f:
-        x = f.read().decode("utf-8")
-        try:
-            # The gerrit API returns a first magic line ")]}'" which must be stripped
-            if x.startswith(")]}'\n"):
-                x = x[5:]
+    data = _request_with_fallback_url(url, fallback_url)
+    try:
+        # The gerrit API returns a first magic line ")]}'" which must be stripped
+        if data.startswith(")]}'\n"):
+            data = data[5:]
 
-            result = json.loads(x)
-        except Exception as e:
-            print(x)
-            logging.exception("Failed to parse JSON response")
-            raise e
-        # result = json.loads()
+        result = json.loads(data)
+    except Exception as e:
+        print(data)
+        logging.exception("Failed to parse JSON response")
+        raise e
 
     if not result:
         raise RuntimeError("No response object for change: {}".format(change_id))

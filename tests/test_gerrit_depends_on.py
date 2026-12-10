@@ -255,3 +255,39 @@ def test_recursive_resolution(
         p.wait()
         assert p.returncode == 0
         assert p.stdout.read().decode("utf-8").split()[0] == ref
+
+
+def test_change_id_to_ref_scheme_fallback(
+    lttng_tools_repo,
+    httpserver: pytest_httpserver.HTTPServer,
+):
+    # The GERRIT_SCHEME given for git operations maybe 'ssh'; however,
+    # the changed_id_to_ref scheme should always be either http or https.
+    message = "Test commit\n\nDepends-on: lttng-ust: XXX\n"
+    p = subprocess.Popen(
+        ["git", "-C", str(lttng_tools_repo), "commit", "--allow-empty", "-m", message],
+    )
+    p.wait()
+    assert p.returncode == 0
+
+    lttng_ust_ref = "refs/changes/21/1021/1"
+    lttng_ust_data = [
+        {
+            "status": "OPEN",
+            "current_revision": "X",
+            "revisions": {
+                "X": {
+                    "ref": lttng_ust_ref,
+                },
+            },
+        }
+    ]
+    httpserver.expect_request(
+        "/changes",
+        query_string="q=change:XXX+project:lttng-ust&o=CURRENT_REVISION&o=DOWNLOAD_COMMANDS",
+    ).respond_with_data(gerrit_data_str(lttng_ust_data))
+
+    ref = gerrit_depends_on.open_change_id_to_ref(
+        "lttng-ust", "XXX", "{}:{}".format(httpserver.host, httpserver.port), "ssh"
+    )
+    assert ref == lttng_ust_ref
